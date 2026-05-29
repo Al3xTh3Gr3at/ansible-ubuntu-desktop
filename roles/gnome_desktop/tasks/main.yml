@@ -1,0 +1,71 @@
+---
+- name: Install GNOME utilities
+  ansible.builtin.apt:
+    name:
+      - gnome-tweaks
+      - gnome-shell-extension-manager
+      - gnome-software-plugin-flatpak
+      - gir1.2-gtop-2.0
+      - gir1.2-clutter-1.0
+      - flatpak
+    state: present
+  become: true
+
+- name: Set DBUS session bus address fact
+  ansible.builtin.set_fact:
+    dbus_address: "{{ ansible_env.DBUS_SESSION_BUS_ADDRESS | default('unix:path=/run/user/' + ansible_user_uid | string + '/bus') }}"
+
+- name: Apply GNOME settings
+  ansible.builtin.command:
+    cmd: "gsettings set {{ item.schema }} {{ item.key }} {{ item.value }}"
+  loop:
+    - { schema: "org.gnome.mutter", key: "center-new-windows", value: "true" }
+    - { schema: "org.gnome.desktop.interface", key: "monospace-font-name", value: "'CaskaydiaMono Nerd Font 10'" }
+    - { schema: "org.gnome.desktop.calendar", key: "show-weekdate", value: "true" }
+    - { schema: "org.gnome.settings-daemon.plugins.power", key: "ambient-enabled", value: "false" }
+    - { schema: "org.gnome.mutter", key: "dynamic-workspaces", value: "false" }
+    - { schema: "org.gnome.desktop.wm.preferences", key: "num-workspaces", value: "6" }
+    - { schema: "org.gnome.desktop.interface", key: "color-scheme", value: "'prefer-dark'" }
+  become: false
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "{{ dbus_address }}"
+  changed_when: false
+  ignore_errors: true
+
+- name: Apply GNOME hotkeys
+  ansible.builtin.command:
+    cmd: "gsettings set {{ item.schema }} {{ item.key }} {{ item.value }}"
+  loop:
+    - { schema: "org.gnome.desktop.wm.keybindings", key: "close", value: "['<Super>w']" }
+    - { schema: "org.gnome.desktop.wm.keybindings", key: "maximize", value: "['<Super>Up']" }
+    - { schema: "org.gnome.desktop.wm.keybindings", key: "begin-resize", value: "['<Super>BackSpace']" }
+    - { schema: "org.gnome.desktop.wm.keybindings", key: "toggle-fullscreen", value: "['<Shift>F11']" }
+    - { schema: "org.gnome.shell.extensions.dash-to-dock", key: "hot-keys", value: "false" }
+    - { schema: "org.gnome.shell.keybindings", key: "switch-to-application-1", value: "['<Alt>1']" }
+    - { schema: "org.gnome.shell.keybindings", key: "switch-to-application-2", value: "['<Alt>2']" }
+    - { schema: "org.gnome.shell.keybindings", key: "switch-to-application-3", value: "['<Alt>3']" }
+    - { schema: "org.gnome.shell.keybindings", key: "switch-to-application-4", value: "['<Alt>4']" }
+    - { schema: "org.gnome.shell.keybindings", key: "switch-to-application-5", value: "['<Alt>5']" }
+    - { schema: "org.gnome.shell.keybindings", key: "switch-to-application-6", value: "['<Alt>6']" }
+    - { schema: "org.gnome.desktop.wm.keybindings", key: "switch-to-workspace-1", value: "['<Super>1']" }
+    - { schema: "org.gnome.desktop.wm.keybindings", key: "switch-to-workspace-2", value: "['<Super>2']" }
+    - { schema: "org.gnome.desktop.wm.keybindings", key: "switch-to-workspace-3", value: "['<Super>3']" }
+    - { schema: "org.gnome.desktop.wm.keybindings", key: "switch-to-workspace-4", value: "['<Super>4']" }
+    - { schema: "org.gnome.desktop.wm.keybindings", key: "switch-to-workspace-5", value: "['<Super>5']" }
+    - { schema: "org.gnome.desktop.wm.keybindings", key: "switch-to-workspace-6", value: "['<Super>6']" }
+    - { schema: "org.gnome.desktop.wm.keybindings", key: "switch-input-source", value: "@as []" }
+  become: false
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "{{ dbus_address }}"
+  changed_when: false
+  ignore_errors: true
+
+- name: Install fonts
+  ansible.builtin.include_tasks: fonts.yml
+  when: install_fonts | default(true) | bool
+  tags: [fonts]
+
+- name: Install GNOME extensions
+  ansible.builtin.include_tasks: extensions.yml
+  when: install_gnome_extensions | default(true) | bool
+  tags: [extensions]

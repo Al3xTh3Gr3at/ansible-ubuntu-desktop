@@ -1,0 +1,151 @@
+---
+- name: Install gnome-extensions-cli via pipx
+  ansible.builtin.command:
+    cmd: "pipx install gnome-extensions-cli --system-site-packages"
+    creates: "/home/{{ target_user }}/.local/bin/gext"
+  become: false
+
+- name: Disable default Ubuntu GNOME extensions
+  ansible.builtin.command:
+    cmd: "gnome-extensions disable {{ item }}"
+  loop:
+    - "tiling-assistant@ubuntu.com"
+    - "ubuntu-appindicators@ubuntu.com"
+    - "ubuntu-dock@ubuntu.com"
+    - "ding@rastersoft.com"
+  become: false
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "{{ dbus_address }}"
+  changed_when: false
+  ignore_errors: true
+
+- name: Install GNOME extensions via gext
+  ansible.builtin.command:
+    cmd: "/home/{{ target_user }}/.local/bin/gext install {{ item }}"
+  loop:
+    - "tactile@lundal.io"
+    - "just-perfection-desktop@just-perfection"
+    - "blur-my-shell@aunetx"
+    - "space-bar@luchrioh"
+    - "undecorate@sun.wxg@gmail.com"
+    - "tophat@fflewddur.github.io"
+    - "AlphabeticalAppGrid@stuarthayhurst"
+  become: false
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "{{ dbus_address }}"
+  register: gext_result
+  changed_when: "'already installed' not in (gext_result.stderr | default(''))"
+  ignore_errors: true
+
+- name: Copy extension gschema files to system schemas directory
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: /usr/share/glib-2.0/schemas/
+    remote_src: true
+    mode: '0644'
+  loop:
+    - src: "/home/{{ target_user }}/.local/share/gnome-shell/extensions/tactile@lundal.io/schemas/org.gnome.shell.extensions.tactile.gschema.xml"
+    - src: "/home/{{ target_user }}/.local/share/gnome-shell/extensions/just-perfection-desktop@just-perfection/schemas/org.gnome.shell.extensions.just-perfection.gschema.xml"
+    - src: "/home/{{ target_user }}/.local/share/gnome-shell/extensions/blur-my-shell@aunetx/schemas/org.gnome.shell.extensions.blur-my-shell.gschema.xml"
+    - src: "/home/{{ target_user }}/.local/share/gnome-shell/extensions/space-bar@luchrioh/schemas/org.gnome.shell.extensions.space-bar.gschema.xml"
+    - src: "/home/{{ target_user }}/.local/share/gnome-shell/extensions/tophat@fflewddur.github.io/schemas/org.gnome.shell.extensions.tophat.gschema.xml"
+    - src: "/home/{{ target_user }}/.local/share/gnome-shell/extensions/AlphabeticalAppGrid@stuarthayhurst/schemas/org.gnome.shell.extensions.AlphabeticalAppGrid.gschema.xml"
+  become: true
+  ignore_errors: true
+
+- name: Compile glib schemas
+  ansible.builtin.command:
+    cmd: glib-compile-schemas /usr/share/glib-2.0/schemas/
+  become: true
+  changed_when: false
+
+- name: Configure Tactile extension
+  ansible.builtin.command:
+    cmd: "gsettings set {{ item.schema }} {{ item.key }} {{ item.value }}"
+  loop:
+    - { schema: "org.gnome.shell.extensions.tactile", key: "col-0", value: "1" }
+    - { schema: "org.gnome.shell.extensions.tactile", key: "col-1", value: "2" }
+    - { schema: "org.gnome.shell.extensions.tactile", key: "col-2", value: "1" }
+    - { schema: "org.gnome.shell.extensions.tactile", key: "col-3", value: "0" }
+    - { schema: "org.gnome.shell.extensions.tactile", key: "row-0", value: "1" }
+    - { schema: "org.gnome.shell.extensions.tactile", key: "row-1", value: "1" }
+    - { schema: "org.gnome.shell.extensions.tactile", key: "gap-size", value: "32" }
+  become: false
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "{{ dbus_address }}"
+  changed_when: false
+  ignore_errors: true
+
+- name: Configure Just Perfection extension
+  ansible.builtin.command:
+    cmd: "gsettings set {{ item.schema }} {{ item.key }} {{ item.value }}"
+  loop:
+    - { schema: "org.gnome.shell.extensions.just-perfection", key: "animation", value: "2" }
+    - { schema: "org.gnome.shell.extensions.just-perfection", key: "dash-app-running", value: "true" }
+    - { schema: "org.gnome.shell.extensions.just-perfection", key: "workspace", value: "true" }
+    - { schema: "org.gnome.shell.extensions.just-perfection", key: "workspace-popup", value: "false" }
+  become: false
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "{{ dbus_address }}"
+  changed_when: false
+  ignore_errors: true
+
+- name: Configure Blur My Shell extension
+  ansible.builtin.command:
+    cmd: "gsettings set {{ item.schema }} {{ item.key }} {{ item.value }}"
+  loop:
+    - { schema: "org.gnome.shell.extensions.blur-my-shell.appfolder", key: "blur", value: "false" }
+    - { schema: "org.gnome.shell.extensions.blur-my-shell.lockscreen", key: "blur", value: "false" }
+    - { schema: "org.gnome.shell.extensions.blur-my-shell.screenshot", key: "blur", value: "false" }
+    - { schema: "org.gnome.shell.extensions.blur-my-shell.window-list", key: "blur", value: "false" }
+    - { schema: "org.gnome.shell.extensions.blur-my-shell.panel", key: "blur", value: "false" }
+    - { schema: "org.gnome.shell.extensions.blur-my-shell.overview", key: "blur", value: "true" }
+    - { schema: "org.gnome.shell.extensions.blur-my-shell.dash-to-dock", key: "blur", value: "true" }
+    - { schema: "org.gnome.shell.extensions.blur-my-shell.dash-to-dock", key: "brightness", value: "0.6" }
+    - { schema: "org.gnome.shell.extensions.blur-my-shell.dash-to-dock", key: "sigma", value: "30" }
+    - { schema: "org.gnome.shell.extensions.blur-my-shell.dash-to-dock", key: "static-blur", value: "true" }
+    - { schema: "org.gnome.shell.extensions.blur-my-shell.dash-to-dock", key: "style-dash-to-dock", value: "0" }
+  become: false
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "{{ dbus_address }}"
+  changed_when: false
+  ignore_errors: true
+
+- name: Configure Space Bar extension
+  ansible.builtin.command:
+    cmd: "gsettings set {{ item.schema }} {{ item.key }} {{ item.value }}"
+  loop:
+    - { schema: "org.gnome.shell.extensions.space-bar.behavior", key: "smart-workspace-names", value: "false" }
+    - { schema: "org.gnome.shell.extensions.space-bar.shortcuts", key: "enable-activate-workspace-shortcuts", value: "false" }
+    - { schema: "org.gnome.shell.extensions.space-bar.shortcuts", key: "enable-move-to-workspace-shortcuts", value: "true" }
+    - { schema: "org.gnome.shell.extensions.space-bar.shortcuts", key: "open-menu", value: "@as []" }
+  become: false
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "{{ dbus_address }}"
+  changed_when: false
+  ignore_errors: true
+
+- name: Configure TopHat extension
+  ansible.builtin.command:
+    cmd: "gsettings set {{ item.schema }} {{ item.key }} {{ item.value }}"
+  loop:
+    - { schema: "org.gnome.shell.extensions.tophat", key: "show-icons", value: "false" }
+    - { schema: "org.gnome.shell.extensions.tophat", key: "show-cpu", value: "false" }
+    - { schema: "org.gnome.shell.extensions.tophat", key: "show-disk", value: "false" }
+    - { schema: "org.gnome.shell.extensions.tophat", key: "show-mem", value: "false" }
+    - { schema: "org.gnome.shell.extensions.tophat", key: "show-fs", value: "false" }
+    - { schema: "org.gnome.shell.extensions.tophat", key: "network-usage-unit", value: "bits" }
+  become: false
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "{{ dbus_address }}"
+  changed_when: false
+  ignore_errors: true
+
+- name: Configure AlphabeticalAppGrid extension
+  ansible.builtin.command:
+    cmd: "gsettings set org.gnome.shell.extensions.alphabetical-app-grid folder-order-position 'end'"
+  become: false
+  environment:
+    DBUS_SESSION_BUS_ADDRESS: "{{ dbus_address }}"
+  changed_when: false
+  ignore_errors: true

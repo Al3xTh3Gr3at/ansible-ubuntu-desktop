@@ -1,0 +1,53 @@
+---
+- name: Check if lazydocker is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/lazydocker
+  register: lazydocker_bin
+
+- name: Fetch lazydocker latest release info from GitHub API
+  ansible.builtin.uri:
+    url: "https://api.github.com/repos/jesseduffield/lazydocker/releases/latest"
+    return_content: true
+    headers:
+      Accept: "application/vnd.github.v3+json"
+  register: lazydocker_release_info
+  when: not lazydocker_bin.stat.exists
+
+- name: Set lazydocker version fact
+  ansible.builtin.set_fact:
+    lazydocker_version: "{{ lazydocker_release_info.json.tag_name | regex_replace('^v', '') }}"
+  when: not lazydocker_bin.stat.exists
+
+- name: Download lazydocker tarball
+  ansible.builtin.get_url:
+    url: "https://github.com/jesseduffield/lazydocker/releases/latest/download/lazydocker_{{ lazydocker_version }}_Linux_x86_64.tar.gz"
+    dest: /tmp/lazydocker.tar.gz
+    mode: '0644'
+  when: not lazydocker_bin.stat.exists
+
+- name: Extract lazydocker binary
+  ansible.builtin.unarchive:
+    src: /tmp/lazydocker.tar.gz
+    dest: /tmp/
+    include:
+      - lazydocker
+    remote_src: true
+  when: not lazydocker_bin.stat.exists
+
+- name: Install lazydocker to /usr/local/bin
+  ansible.builtin.copy:
+    src: /tmp/lazydocker
+    dest: /usr/local/bin/lazydocker
+    mode: '0755'
+    remote_src: true
+  become: true
+  when: not lazydocker_bin.stat.exists
+
+- name: Clean up lazydocker temp files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/lazydocker.tar.gz
+    - /tmp/lazydocker
+  when: not lazydocker_bin.stat.exists

@@ -1,0 +1,14 @@
+---
+- name: Back up existing .bashrc if not already backed up
+  ansible.builtin.command:
+    cmd: "mv /home/{{ target_user }}/.bashrc /home/{{ target_user }}/.bashrc.bak"
+    creates: "/home/{{ target_user }}/.bashrc.bak"
+  become: false
+
+- name: Deploy .bashrc from template
+  ansible.builtin.template:
+    src: bashrc.j2
+    dest: "/home/{{ target_user }}/.bashrc"
+    mode: '0644'
+    owner: "{{ target_user }}"
+  become: false

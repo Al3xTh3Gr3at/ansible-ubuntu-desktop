@@ -1,0 +1,26 @@
+---
+- name: Check if rustup is already installed
+  ansible.builtin.stat:
+    path: "/home/{{ target_user }}/.cargo/bin/rustup"
+  register: rustup_stat
+
+- name: Download rustup installer
+  ansible.builtin.get_url:
+    url: "https://sh.rustup.rs"
+    dest: /tmp/rustup-init.sh
+    mode: '0755'
+  when: not rustup_stat.stat.exists
+
+- name: Install Rust via rustup (non-interactive)
+  ansible.builtin.command:
+    cmd: "/tmp/rustup-init.sh -y"
+  become: false
+  environment:
+    HOME: "/home/{{ target_user }}"
+  when: not rustup_stat.stat.exists
+
+- name: Remove rustup installer
+  ansible.builtin.file:
+    path: /tmp/rustup-init.sh
+    state: absent
+  when: not rustup_stat.stat.exists

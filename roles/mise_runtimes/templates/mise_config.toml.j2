@@ -1,0 +1,25 @@
+[tools]
+{% if install_go | default(false) | bool %}
+go = "latest"
+{% endif %}
+{% if install_java | default(false) | bool %}
+java = "latest"
+{% endif %}
+{% if install_node | default(false) | bool %}
+node = "lts"
+{% endif %}
+{% if install_python | default(false) | bool %}
+python = "latest"
+{% endif %}
+{% if install_ruby | default(false) | bool %}
+ruby = "latest"
+{% endif %}
+{% if install_elixir | default(false) | bool %}
+erlang = "latest"
+elixir = "latest"
+{% endif %}
+
+[settings]
+{% if install_ruby | default(false) | bool %}
+idiomatic_version_file_enable_tools = ["ruby"]
+{% endif %}

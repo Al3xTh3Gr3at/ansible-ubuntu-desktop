@@ -1,0 +1,65 @@
+---
+- name: Check if zellij is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/zellij
+  register: zellij_bin
+
+- name: Download zellij latest release
+  ansible.builtin.get_url:
+    url: "https://github.com/zellij-org/zellij/releases/latest/download/zellij-x86_64-unknown-linux-musl.tar.gz"
+    dest: /tmp/zellij.tar.gz
+    mode: '0644'
+  when: not zellij_bin.stat.exists
+
+- name: Extract zellij binary
+  ansible.builtin.unarchive:
+    src: /tmp/zellij.tar.gz
+    dest: /tmp/
+    include:
+      - zellij
+    remote_src: true
+  when: not zellij_bin.stat.exists
+
+- name: Install zellij to /usr/local/bin
+  ansible.builtin.copy:
+    src: /tmp/zellij
+    dest: /usr/local/bin/zellij
+    mode: '0755'
+    remote_src: true
+  become: true
+  when: not zellij_bin.stat.exists
+
+- name: Clean up zellij temp files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/zellij.tar.gz
+    - /tmp/zellij
+  when: not zellij_bin.stat.exists
+
+- name: Ensure zellij config and themes directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - "/home/{{ target_user }}/.config/zellij"
+    - "/home/{{ target_user }}/.config/zellij/themes"
+  become: false
+
+- name: Deploy customized zellij config.kdl
+  ansible.builtin.copy:
+    src: zellij-config.kdl
+    dest: "/home/{{ target_user }}/.config/zellij/config.kdl"
+    mode: '0644'
+    force: false
+  become: false
+
+- name: Deploy zellij Tokyo Night theme
+  ansible.builtin.copy:
+    src: "{{ omakub_path }}/themes/{{ omakub_theme }}/zellij.kdl"
+    dest: "/home/{{ target_user }}/.config/zellij/themes/{{ omakub_theme }}.kdl"
+    remote_src: true
+    mode: '0644'
+  become: false

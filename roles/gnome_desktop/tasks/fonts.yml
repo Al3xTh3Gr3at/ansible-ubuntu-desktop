@@ -1,0 +1,42 @@
+---
+- name: Ensure local fonts directory exists
+  ansible.builtin.file:
+    path: "/home/{{ target_user }}/.local/share/fonts"
+    state: directory
+    mode: '0755'
+  become: false
+
+- name: Check if CascadiaMono Nerd Font is already installed
+  ansible.builtin.find:
+    paths: "/home/{{ target_user }}/.local/share/fonts"
+    patterns: "CaskaydiaMono*.ttf"
+  register: cascadia_fonts
+
+- name: Download CascadiaMono Nerd Font
+  ansible.builtin.get_url:
+    url: "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/CascadiaMono.zip"
+    dest: /tmp/CascadiaMono.zip
+    mode: '0644'
+  when: cascadia_fonts.files | length == 0
+
+- name: Install CascadiaMono fonts
+  ansible.builtin.unarchive:
+    src: /tmp/CascadiaMono.zip
+    dest: "/home/{{ target_user }}/.local/share/fonts/"
+    include: ["*.ttf"]
+    remote_src: true
+  become: false
+  when: cascadia_fonts.files | length == 0
+
+- name: Clean up font zip
+  ansible.builtin.file:
+    path: /tmp/CascadiaMono.zip
+    state: absent
+  when: cascadia_fonts.files | length == 0
+
+- name: Rebuild font cache
+  ansible.builtin.command:
+    cmd: fc-cache -f
+  become: false
+  changed_when: false
+  when: cascadia_fonts.files | length == 0

@@ -1,0 +1,115 @@
+---
+- name: Check if nvim is already installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/nvim
+  register: nvim_bin
+
+- name: Download neovim stable tarball
+  ansible.builtin.get_url:
+    url: "https://github.com/neovim/neovim/releases/download/stable/nvim-linux-x86_64.tar.gz"
+    dest: /tmp/nvim.tar.gz
+    mode: '0644'
+  when: not nvim_bin.stat.exists
+
+- name: Extract neovim tarball
+  ansible.builtin.unarchive:
+    src: /tmp/nvim.tar.gz
+    dest: /tmp/
+    remote_src: true
+  when: not nvim_bin.stat.exists
+
+- name: Install nvim binary
+  ansible.builtin.copy:
+    src: /tmp/nvim-linux-x86_64/bin/nvim
+    dest: /usr/local/bin/nvim
+    mode: '0755'
+    remote_src: true
+  become: true
+  when: not nvim_bin.stat.exists
+
+- name: Sync neovim lib directory
+  ansible.posix.synchronize:
+    src: /tmp/nvim-linux-x86_64/lib/
+    dest: /usr/local/lib/
+    rsync_opts: ["-a"]
+  become: true
+  when: not nvim_bin.stat.exists
+
+- name: Sync neovim share directory
+  ansible.posix.synchronize:
+    src: /tmp/nvim-linux-x86_64/share/
+    dest: /usr/local/share/
+    rsync_opts: ["-a"]
+  become: true
+  when: not nvim_bin.stat.exists
+
+- name: Clean up nvim temp files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/nvim.tar.gz
+    - /tmp/nvim-linux-x86_64
+  when: not nvim_bin.stat.exists
+
+- name: Check if nvim config exists
+  ansible.builtin.stat:
+    path: "/home/{{ target_user }}/.config/nvim"
+  register: nvim_config_dir
+
+- name: Clone LazyVim starter config
+  ansible.builtin.git:
+    repo: "https://github.com/LazyVim/starter"
+    dest: "/home/{{ target_user }}/.config/nvim"
+    update: false
+  become: false
+  when: not nvim_config_dir.stat.exists
+
+- name: Remove .git from LazyVim starter
+  ansible.builtin.file:
+    path: "/home/{{ target_user }}/.config/nvim/.git"
+    state: absent
+  when: not nvim_config_dir.stat.exists
+
+- name: Ensure nvim plugin/after directory exists
+  ansible.builtin.file:
+    path: "/home/{{ target_user }}/.config/nvim/plugin/after"
+    state: directory
+    mode: '0755'
+  become: false
+
+- name: Deploy omakub neovim transparency config
+  ansible.builtin.copy:
+    src: "{{ omakub_path }}/configs/neovim/transparency.lua"
+    dest: "/home/{{ target_user }}/.config/nvim/plugin/after/transparency.lua"
+    remote_src: true
+    mode: '0644'
+  become: false
+  when: not nvim_config_dir.stat.exists
+
+- name: Deploy omakub neovim theme plugin
+  ansible.builtin.copy:
+    src: "{{ omakub_path }}/themes/{{ omakub_theme }}/neovim.lua"
+    dest: "/home/{{ target_user }}/.config/nvim/lua/plugins/theme.lua"
+    remote_src: true
+    mode: '0644'
+  become: false
+  when: not nvim_config_dir.stat.exists
+
+- name: Deploy omakub lazyvim.json
+  ansible.builtin.copy:
+    src: "{{ omakub_path }}/configs/neovim/lazyvim.json"
+    dest: "/home/{{ target_user }}/.config/nvim/lazyvim.json"
+    remote_src: true
+    mode: '0644'
+  become: false
+  when: not nvim_config_dir.stat.exists
+
+- name: Deploy omakub snacks scrolling config
+  ansible.builtin.copy:
+    src: "{{ omakub_path }}/configs/neovim/snacks-animated-scrolling-off.lua"
+    dest: "/home/{{ target_user }}/.config/nvim/lua/plugins/snacks-animated-scrolling-off.lua"
+    remote_src: true
+    mode: '0644'
+  become: false
+  when: not nvim_config_dir.stat.exists

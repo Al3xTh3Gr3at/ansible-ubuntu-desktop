@@ -1,0 +1,9 @@
+---
+target_user: ubuntu
+omakub_path: "/home/{{ target_user }}/.local/share/omakub"
+omakub_repo: "https://github.com/basecamp/omakub.git"
+omakub_version: "stable"
+omakub_theme: "tokyo-night"
+
+git_user_name: "Ubuntu"
+git_user_email: ""   # override per host: ansible_host vars, or -e git_user_email=you@example.com

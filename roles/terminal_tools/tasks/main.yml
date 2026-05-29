@@ -1,0 +1,122 @@
+---
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+
+- name: Install apt-based terminal tools
+  ansible.builtin.apt:
+    name:
+      - fzf
+      - ripgrep
+      - bat
+      - eza
+      - zoxide
+      - plocate
+      - apache2-utils
+      - fd-find
+      - btop
+      - build-essential
+      - pkg-config
+      - autoconf
+      - bison
+      - clang
+      - pipx
+      - wget
+      - luarocks
+    state: present
+  become: true
+
+- name: Add fastfetch PPA
+  ansible.builtin.apt_repository:
+    repo: "ppa:zhangsongcui3371/fastfetch"
+    state: present
+    update_cache: true
+  become: true
+
+- name: Install fastfetch
+  ansible.builtin.apt:
+    name: fastfetch
+    state: present
+  become: true
+
+- name: Add GitHub CLI GPG key
+  ansible.builtin.get_url:
+    url: "https://cli.github.com/packages/githubcli-archive-keyring.gpg"
+    dest: /usr/share/keyrings/githubcli-archive-keyring.gpg
+    mode: '0644'
+  become: true
+
+- name: Add GitHub CLI apt repository
+  ansible.builtin.apt_repository:
+    repo: "deb [arch={{ ansible_architecture }} signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main"
+    filename: github-cli
+    state: present
+    update_cache: true
+  become: true
+
+- name: Install gh CLI
+  ansible.builtin.apt:
+    name: gh
+    state: present
+  become: true
+
+- name: Ensure btop config directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+  loop:
+    - "/home/{{ target_user }}/.config/btop"
+    - "/home/{{ target_user }}/.config/btop/themes"
+  become: false
+
+- name: Deploy btop config from omakub
+  ansible.builtin.copy:
+    src: "{{ omakub_path }}/configs/btop.conf"
+    dest: "/home/{{ target_user }}/.config/btop/btop.conf"
+    remote_src: true
+    mode: '0644'
+    force: false
+  become: false
+
+- name: Deploy btop theme from omakub
+  ansible.builtin.copy:
+    src: "{{ omakub_path }}/themes/{{ omakub_theme }}/btop.theme"
+    dest: "/home/{{ target_user }}/.config/btop/themes/{{ omakub_theme }}.theme"
+    remote_src: true
+    mode: '0644'
+  become: false
+
+- name: Ensure fastfetch config directory exists
+  ansible.builtin.file:
+    path: "/home/{{ target_user }}/.config/fastfetch"
+    state: directory
+    mode: '0755'
+  become: false
+
+- name: Deploy fastfetch config from omakub
+  ansible.builtin.copy:
+    src: "{{ omakub_path }}/configs/fastfetch.jsonc"
+    dest: "/home/{{ target_user }}/.config/fastfetch/config.jsonc"
+    remote_src: true
+    mode: '0644'
+    force: false
+  become: false
+
+- name: Install neovim
+  ansible.builtin.include_tasks: neovim.yml
+  tags: [neovim]
+
+- name: Install zellij
+  ansible.builtin.include_tasks: zellij.yml
+  tags: [zellij]
+
+- name: Install lazygit
+  ansible.builtin.include_tasks: lazygit.yml
+  tags: [lazygit]
+
+- name: Install lazydocker
+  ansible.builtin.include_tasks: lazydocker.yml
+  tags: [lazydocker]

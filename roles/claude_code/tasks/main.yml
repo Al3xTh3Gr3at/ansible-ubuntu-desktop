@@ -1,0 +1,21 @@
+---
+- name: Check if Claude Code CLI is already installed
+  ansible.builtin.stat:
+    path: "/home/{{ target_user }}/.local/bin/claude"
+  register: claude_bin
+
+- name: Ensure ~/.local/bin exists
+  ansible.builtin.file:
+    path: "/home/{{ target_user }}/.local/bin"
+    state: directory
+    mode: '0755'
+  become: false
+  when: not claude_bin.stat.exists
+
+- name: Install Claude Code CLI via npm (using mise-managed node)
+  ansible.builtin.command:
+    cmd: "/usr/bin/mise exec node -- npm install -g @anthropic-ai/claude-code"
+  become: false
+  environment:
+    HOME: "/home/{{ target_user }}"
+  when: not claude_bin.stat.exists

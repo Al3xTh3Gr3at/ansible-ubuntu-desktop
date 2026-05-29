@@ -1,0 +1,33 @@
+---
+- name: Provision Ubuntu Desktop with Omakub
+  hosts: desktop
+  gather_facts: true
+
+  roles:
+    - role: omakub_base
+      tags: [omakub, base]
+
+    - role: shell_config
+      tags: [shell]
+
+    - role: git_config
+      tags: [git]
+
+    - role: terminal_tools
+      tags: [terminal]
+
+    - role: docker
+      tags: [docker]
+
+    - role: mise_runtimes
+      tags: [mise, languages]
+
+    - role: rust
+      tags: [rust]
+
+    - role: gnome_desktop
+      tags: [gnome]
+      when: ansible_env.XDG_CURRENT_DESKTOP is defined and 'GNOME' in ansible_env.XDG_CURRENT_DESKTOP
+
+    - role: claude_code
+      tags: [claude]

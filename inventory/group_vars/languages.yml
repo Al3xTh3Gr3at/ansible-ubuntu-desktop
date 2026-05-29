@@ -1,0 +1,11 @@
+---
+# mise-managed runtimes
+install_go: true
+install_java: true
+install_node: true      # uses lts channel
+install_python: true
+install_ruby: true
+install_elixir: false
+
+# rustup-managed (separate role)
+install_rust: true

@@ -1,0 +1,51 @@
+---
+- name: Ensure /etc/apt/keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+  become: true
+
+- name: Download mise GPG key
+  ansible.builtin.shell:
+    cmd: "wget -qO - https://mise.jdx.dev/gpg-key.pub | gpg --dearmor > /etc/apt/keyrings/mise-archive-keyring.gpg"
+    creates: /etc/apt/keyrings/mise-archive-keyring.gpg
+  become: true
+
+- name: Add mise apt repository
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.gpg arch={{ ansible_architecture }}] https://mise.jdx.dev/deb stable main"
+    filename: mise
+    state: present
+    update_cache: true
+  become: true
+
+- name: Install mise
+  ansible.builtin.apt:
+    name: mise
+    state: present
+  become: true
+
+- name: Ensure mise config directory exists
+  ansible.builtin.file:
+    path: "/home/{{ target_user }}/.config/mise"
+    state: directory
+    mode: '0755'
+  become: false
+
+- name: Deploy mise global config
+  ansible.builtin.template:
+    src: mise_config.toml.j2
+    dest: "/home/{{ target_user }}/.config/mise/config.toml"
+    mode: '0644'
+    owner: "{{ target_user }}"
+  become: false
+
+- name: Install all mise-configured runtimes
+  ansible.builtin.command:
+    cmd: "/usr/bin/mise install --yes"
+  become: false
+  environment:
+    HOME: "/home/{{ target_user }}"
+  register: mise_install_result
+  changed_when: "'No runtimes to install' not in mise_install_result.stdout"
